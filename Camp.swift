@@ -253,7 +253,17 @@ extension App {
     t.glass.refit(sheet(id)); toggle(t)
     if id != "fire" { edit(t) }
   }
-  func fold(_ s: Slab) { s.field?.close(); s.field = nil; if s.glass.isOpen { toggle(s) }; settle() }
+  func fold(_ s: Slab) { shut(s); if s.glass.isOpen { toggle(s) }; settle() }
+  /// 收走输入框；待办写了没按回车的，也放上柴堆
+  func shut(_ s: Slab) {
+    guard let f = s.field else { return }
+    s.field = nil
+    if let t = f.contentView as? NSTextField, t.identifier?.rawValue == "todo" {
+      let w = t.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !w.isEmpty { camp.add(w); DispatchQueue.main.async { [weak self] in self?.kindle() } }
+    }
+    f.close()
+  }
   func settle() {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
       guard let self, let g = tent?.glass, !g.isOpen, !g.over, onCamp != g.stop.id else { return }
@@ -265,9 +275,9 @@ extension App {
     s.glass.refit(sheet(s.glass.stop.id)); aim(s); s.view.wake()
   }
 
-  /// 玻璃淌开之后，把真正的输入框放上去
+  /// 输入框一点开就接键盘，字等玻璃淌开了再显出来
   func edit(_ s: Slab) {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self, weak s] in
+    DispatchQueue.main.async { [weak self, weak s] in
       guard let self, let s, s.glass.isOpen, s.field == nil, !s.glass.leaving else { return }
       let (k, _, _) = RiverView.fit(art?.frame.size ?? .zero), p = s.glass.panel, memo = s.glass.stop.id == "memo"
       let r = global(memo ? NSRect(x: p.minX + 21, y: p.minY + 58, width: p.width - 42, height: p.height - 78) : NSRect(x: p.minX + 24, y: p.maxY - 52, width: p.width - 48, height: 28))
@@ -285,8 +295,9 @@ extension App {
         let t = Self.line(r.size, "再添一件，回车放上柴堆", k); t.delegate = self; t.identifier = .init("todo"); v = t; first = t
       }
       v.appearance = NSAppearance(named: .aqua)
-      let f = Panel(r, v, up: 6, mouse: true); f.typing = true; s.field = f
+      let f = Panel(r, v, up: 6, mouse: true); f.typing = true; f.alphaValue = 0; s.field = f
       f.makeKeyAndOrderFront(nil); f.makeFirstResponder(first)
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { NSAnimationContext.runAnimationGroup { $0.duration = 0.2; f.animator().alphaValue = 1 } }
     }
   }
   static func line(_ size: NSSize, _ hint: String, _ k: CGFloat) -> NSTextField {

@@ -574,7 +574,9 @@ final class App: NSObject, NSApplicationDelegate, NSTextFieldDelegate, NSTextVie
     if g.leaving { return }
     s.hits.append(hit(g.target, g.stop.title, up: 4, act: { [weak self, weak s] n in
       guard let self, let s else { return }
-      if g.stop.id == "pen" || (g.isOpen && ["todo", "memo", "fire"].contains(g.stop.id)) { s.field?.makeKey(); return }
+      if g.stop.id == "pen" { s.field?.makeKey(); return }
+      // 点小玻璃和点柴堆、帐篷是一回事：都要带出输入框
+      if ["todo", "memo", "fire"].contains(g.stop.id) { if g.isOpen { s.field?.makeKey() } else { show(g.stop.id) }; return }
       if g.stop.id.hasPrefix("heap") { if n == 1 { toggle(s) }; return }
       n > 1 ? open(g.stop.id) : toggle(s)
     }, over: { [weak self, weak s] on in g.over = on; s?.view.wake(); if !on { self?.ebb(); self?.settle() } },
@@ -605,7 +607,7 @@ final class App: NSObject, NSApplicationDelegate, NSTextFieldDelegate, NSTextVie
   func toggle(_ s: Slab) {
     if Self.arg("--try") != nil { print(s.glass.isOpen ? "收起" : "摊开", s.glass.stop.title, "| 真鼠标", NSApp.currentEvent?.type == .leftMouseDown); fflush(stdout) }
     s.glass.toggle(); s.view.wake(); aim(s); s.timer?.invalidate()
-    guard s.glass.isOpen else { s.field?.close(); s.field = nil; ebb(); settle(); return }
+    guard s.glass.isOpen else { shut(s); ebb(); settle(); return }
     // 营地和会话的玻璃可以同时摊着，除非叠到一起
     let mine = [tent, clock].contains { $0 === s }
     for o in [tent, clock, boat, stone, heap].compactMap({ $0 }) where o !== s && o.glass.isOpen && (([tent, clock].contains { $0 === o }) && mine || o.glass.panel.intersects(s.glass.panel)) { toggle(o) }
@@ -630,7 +632,7 @@ final class App: NSObject, NSApplicationDelegate, NSTextFieldDelegate, NSTextVie
 
   func drop(_ s: inout Slab?) {
     guard let x = s else { return }
-    x.field?.close(); x.field = nil
+    shut(x)
     s = nil; x.timer?.invalidate(); x.glass.leave(); aim(x); fading.append(x)
     x.view.ended = { [weak self, weak x] in x?.close(); self?.fading.removeAll { $0 === x } }
     x.view.wake()
@@ -655,7 +657,7 @@ final class App: NSObject, NSApplicationDelegate, NSTextFieldDelegate, NSTextVie
   }
   func control(_ c: NSControl, textView: NSTextView, doCommandBy s: Selector) -> Bool {
     if c.identifier?.rawValue == "todo" {
-      if s == #selector(NSResponder.cancelOperation(_:)) { tent.map(fold); return true }
+      if s == #selector(NSResponder.cancelOperation(_:)) { c.stringValue = ""; tent.map(fold); return true }
       guard s == #selector(NSResponder.insertNewline(_:)) else { return false }
       let t = c.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
       if !t.isEmpty { camp.add(t); c.stringValue = ""; kindle() }
