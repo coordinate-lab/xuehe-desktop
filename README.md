@@ -2,7 +2,7 @@
 
 同时开着好几场 AI 会话，谁在做、谁做完了、谁在等你回话？雪河把它们放进一条河里，常驻在 Mac 桌面上。
 
-**Xuehe** is a native macOS desktop widget (Swift + Metal) that shows your Claude Code and Antigravity sessions as snow-capped stones along a river: which one is running, which one is done, and which one is waiting for your answer. It reads local files only. The UI is in Chinese.
+**Xuehe** is a native macOS desktop widget (Swift + Metal) that shows your Claude Code and Antigravity sessions as snow-capped stones along a river: which one is running, which one is done, and which one is waiting for your answer. Session data comes from local files; only the optional quota check goes online, through the official CLIs. The UI is in Chinese.
 
 ![演示](演示/演示.webp)
 
@@ -24,7 +24,7 @@
 
 需要 macOS 14 以上和 Xcode 命令行工具（`xcode-select --install`）。
 
-1. 打开“系统设置 → 墙纸”，在“自然景观”里点“俯瞰优胜美地”（Yosemite from Above），等它下载完，大约 1 GB。雪河的河道是照着这段航拍的其中一帧量的，安装时会从你电脑里的这份视频取出那一帧。
+1. 打开“系统设置 → 墙纸”，在“自然景观”里点“俯瞰优胜美地”（Yosemite from Above），等它下载完，大约 1 GB，再换回你原来的墙纸。雪河的河道是照着这段航拍的其中一帧量的，安装时会从你电脑里的这份视频取出那一帧。
 2. 运行：
 
 ```bash
